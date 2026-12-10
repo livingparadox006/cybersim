@@ -1,0 +1,15 @@
+services:
+  cybersim:
+    build: .
+    container_name: cybersim
+    restart: unless-stopped
+    ports:
+      - "8123:8123"
+    environment:
+      - CYBERSIM_HOST=0.0.0.0
+      - CYBERSIM_PORT=8123
+    volumes:
+      - cybersim-data:/app/data
+
+volumes:
+  cybersim-data:

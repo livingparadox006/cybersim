@@ -1,0 +1,548 @@
+{
+  "id": "ransomware_iaas",
+  "title": "Ransomware on IaaS Virtual Machines",
+  "category": "Cloud Security",
+  "difficulty": "advanced",
+  "estimatedMinutes": 10,
+  "summary": "Ransomware encrypts production IaaS VMs and attempts to delete backups. Decide on isolation, key management, restore vs negotiation, and disaster recovery.",
+  "learningObjectives": [],
+  "tags": [],
+  "frameworks": [
+    "NIST SP 800-61",
+    "SANS PICERL",
+    "MITRE ATT&CK"
+  ],
+  "start": "d1_detection",
+  "nodes": {
+    "d1_detection": {
+      "type": "decision",
+      "title": "Detect and declare incident",
+      "situation": "Ransomware confirmed on multiple VMs. First step?",
+      "evidence": [],
+      "stakeholders": [],
+      "choices": [
+        {
+          "id": "a",
+          "label": "Declare major incident and activate IR plan",
+          "next": "d2_isolate",
+          "effects": {
+            "containment": 12,
+            "impact": 4,
+            "compliance": 10,
+            "time": 2
+          },
+          "feedback": "Mobilizes resources and coordination.",
+          "bestPractice": true
+        },
+        {
+          "id": "b",
+          "label": "Investigate silently first",
+          "next": "d2_isolate",
+          "effects": {
+            "containment": 4,
+            "impact": -2,
+            "compliance": 3,
+            "time": 3
+          },
+          "feedback": "Delays containment and response.",
+          "bestPractice": false
+        },
+        {
+          "id": "c",
+          "label": "Reboot affected VMs to clear",
+          "next": "outcome_bad",
+          "effects": {
+            "containment": -10,
+            "impact": -8,
+            "compliance": -6,
+            "time": 1
+          },
+          "feedback": "Reboot can trigger further encryption and destroys volatile evidence.",
+          "bestPractice": false
+        }
+      ],
+      "reference": {
+        "topic": "Incident declaration",
+        "concepts": [
+          "detection",
+          "triage",
+          "severity"
+        ],
+        "playbook": [
+          "NIST SP 800-61 Preparation/Identification"
+        ]
+      }
+    },
+    "d2_isolate": {
+      "type": "decision",
+      "title": "Isolate compromised systems",
+      "situation": "Stop lateral movement and C2.",
+      "evidence": [],
+      "stakeholders": [],
+      "choices": [
+        {
+          "id": "a",
+          "label": "Isolate affected subnets/VMs and block C2 at firewall",
+          "next": "d3_keys",
+          "effects": {
+            "containment": 20,
+            "impact": 6,
+            "compliance": 8,
+            "time": 3
+          },
+          "feedback": "Halts spread and exfiltration.",
+          "bestPractice": true
+        },
+        {
+          "id": "b",
+          "label": "Isolate only known infected VMs",
+          "next": "d3_keys",
+          "effects": {
+            "containment": 10,
+            "impact": 2,
+            "compliance": 4,
+            "time": 2
+          },
+          "feedback": "Misses latent infections.",
+          "bestPractice": false
+        },
+        {
+          "id": "c",
+          "label": "Keep systems online for business",
+          "next": "outcome_bad",
+          "effects": {
+            "containment": -12,
+            "impact": -10,
+            "compliance": -10,
+            "time": 1
+          },
+          "feedback": "Allows continued encryption.",
+          "bestPractice": false
+        }
+      ],
+      "reference": {
+        "topic": "Containment of ransomware",
+        "concepts": [
+          "network isolation",
+          "segmentation",
+          "C2 blocking"
+        ],
+        "playbook": [
+          "SANS PICERL Containment; MITRE ATT&CK Lateral Movement"
+        ]
+      }
+    },
+    "d3_keys": {
+      "type": "decision",
+      "title": "Protect and rotate KMS keys",
+      "situation": "Attacker attempted to disable keys. Secure key management.",
+      "evidence": [],
+      "stakeholders": [],
+      "choices": [
+        {
+          "id": "a",
+          "label": "Rotate/disable compromised keys; enforce key policies and MFA",
+          "next": "d4_backups",
+          "effects": {
+            "containment": 16,
+            "impact": 5,
+            "compliance": 12,
+            "time": 4
+          },
+          "feedback": "Restores trust in encryption and prevents key abuse.",
+          "bestPractice": true
+        },
+        {
+          "id": "b",
+          "label": "Re-enable disabled keys",
+          "next": "d4_backups",
+          "effects": {
+            "containment": 6,
+            "impact": 2,
+            "compliance": 4,
+            "time": 2
+          },
+          "feedback": "May retain attacker access paths.",
+          "bestPractice": false
+        },
+        {
+          "id": "c",
+          "label": "Ignore KMS alerts",
+          "next": "outcome_bad",
+          "effects": {
+            "containment": -8,
+            "impact": -6,
+            "compliance": -10,
+            "time": 1
+          },
+          "feedback": "Leaves encryption control plane at risk.",
+          "bestPractice": false
+        }
+      ],
+      "reference": {
+        "topic": "Key management",
+        "concepts": [
+          "KMS",
+          "key rotation",
+          "key policy",
+          "encryption keys"
+        ],
+        "playbook": [
+          "NIST SP 800-57; CIS"
+        ]
+      }
+    },
+    "d4_backups": {
+      "type": "decision",
+      "title": "Validate backups and immutability",
+      "situation": "Confirm clean restore points exist.",
+      "evidence": [],
+      "stakeholders": [],
+      "choices": [
+        {
+          "id": "a",
+          "label": "Verify immutable/air-gapped backups and test restore",
+          "next": "d5_restore_vs_negotiate",
+          "effects": {
+            "containment": 12,
+            "impact": 6,
+            "compliance": 12,
+            "time": 5
+          },
+          "feedback": "Ensures reliable recovery path.",
+          "bestPractice": true
+        },
+        {
+          "id": "b",
+          "label": "Assume recent snapshots are clean",
+          "next": "d5_restore_vs_negotiate",
+          "effects": {
+            "containment": 4,
+            "impact": 0,
+            "compliance": 4,
+            "time": 2
+          },
+          "feedback": "Risk of restoring infected state.",
+          "bestPractice": false
+        },
+        {
+          "id": "c",
+          "label": "Skip backup validation to save time",
+          "next": "outcome_bad",
+          "effects": {
+            "containment": -4,
+            "impact": -6,
+            "compliance": -8,
+            "time": 1
+          },
+          "feedback": "May restore compromised data.",
+          "bestPractice": false
+        }
+      ],
+      "reference": {
+        "topic": "Backup integrity",
+        "concepts": [
+          "immutable backups",
+          "backup validation",
+          "air-gapped"
+        ],
+        "playbook": [
+          "NIST SP 800-34; SANS PICERL"
+        ]
+      }
+    },
+    "d5_restore_vs_negotiate": {
+      "type": "decision",
+      "title": "Restore vs negotiate ransom",
+      "situation": "Choose recovery strategy with legal/executive input.",
+      "evidence": [],
+      "stakeholders": [],
+      "choices": [
+        {
+          "id": "a",
+          "label": "Restore from verified clean backups; do not pay",
+          "next": "d6_restore_exec",
+          "effects": {
+            "containment": 18,
+            "impact": 8,
+            "compliance": 15,
+            "time": 6
+          },
+          "feedback": "Avoids funding criminals and uses prepared resilience.",
+          "bestPractice": true
+        },
+        {
+          "id": "b",
+          "label": "Negotiate for decryption key as contingency",
+          "next": "d6_restore_exec",
+          "effects": {
+            "containment": 6,
+            "impact": -2,
+            "compliance": -4,
+            "time": 5
+          },
+          "feedback": "May be necessary but risky and costly; not preferred.",
+          "bestPractice": false
+        },
+        {
+          "id": "c",
+          "label": "Pay ransom immediately to restore fast",
+          "next": "outcome_bad",
+          "effects": {
+            "containment": -5,
+            "impact": -8,
+            "compliance": -15,
+            "time": 2
+          },
+          "feedback": "Funds criminals; no guarantee of recovery.",
+          "bestPractice": false
+        }
+      ],
+      "reference": {
+        "topic": "Ransomware recovery strategy",
+        "concepts": [
+          "restore from backup",
+          "ransom negotiation",
+          "business impact"
+        ],
+        "playbook": [
+          "NIST SP 800-61; SANS PICERL Recovery"
+        ]
+      }
+    },
+    "d6_restore_exec": {
+      "type": "decision",
+      "title": "Execute restoration",
+      "situation": "Rebuild systems and validate integrity.",
+      "evidence": [],
+      "stakeholders": [],
+      "choices": [
+        {
+          "id": "a",
+          "label": "Rebuild from clean images, restore data, validate integrity",
+          "next": "d8_forensics",
+          "effects": {
+            "containment": 16,
+            "impact": 8,
+            "compliance": 12,
+            "time": 7
+          },
+          "feedback": "Clean recovery reduces reinfection risk.",
+          "bestPractice": true
+        },
+        {
+          "id": "b",
+          "label": "Restore in place over infected VMs",
+          "next": "d8_forensics",
+          "effects": {
+            "containment": 6,
+            "impact": 2,
+            "compliance": 4,
+            "time": 4
+          },
+          "feedback": "May leave malware persistence.",
+          "bestPractice": false
+        },
+        {
+          "id": "c",
+          "label": "Restore only critical systems, defer rest",
+          "next": "d8_forensics",
+          "effects": {
+            "containment": 4,
+            "impact": -4,
+            "compliance": 2,
+            "time": 3
+          },
+          "feedback": "Partial recovery prolongs business impact.",
+          "bestPractice": false
+        }
+      ],
+      "reference": {
+        "topic": "Disaster recovery execution",
+        "concepts": [
+          "DR",
+          "rebuild",
+          "integrity validation",
+          "testing"
+        ],
+        "playbook": [
+          "NIST SP 800-34; SANS PICERL Recovery"
+        ]
+      }
+    },
+    "d7_postmortem": {
+      "type": "decision",
+      "title": "Post-incident hardening",
+      "situation": "Prevent recurrence and improve resilience.",
+      "evidence": [],
+      "stakeholders": [],
+      "choices": [
+        {
+          "id": "a",
+          "label": "Patch, segment, test backups, deploy EDR",
+          "next": "outcome_good",
+          "effects": {
+            "containment": 16,
+            "impact": 8,
+            "compliance": 15,
+            "time": 8
+          },
+          "feedback": "Durable resilience improvements.",
+          "bestPractice": true
+        },
+        {
+          "id": "b",
+          "label": "Patch critical systems only",
+          "next": "outcome_good",
+          "effects": {
+            "containment": 6,
+            "impact": 2,
+            "compliance": 4,
+            "time": 4
+          },
+          "feedback": "Leaves gaps in less critical systems.",
+          "bestPractice": false
+        },
+        {
+          "id": "c",
+          "label": "No changes after recovery",
+          "next": "outcome_bad",
+          "effects": {
+            "containment": -6,
+            "impact": -6,
+            "compliance": -10,
+            "time": 1
+          },
+          "feedback": "Invites repeat incident.",
+          "bestPractice": false
+        }
+      ],
+      "reference": {
+        "topic": "Lessons learned",
+        "concepts": [
+          "patching",
+          "segmentation",
+          "backup testing",
+          "EDR"
+        ],
+        "playbook": [
+          "SANS PICERL Lessons Learned; NIST SP 800-61 Post-Incident"
+        ]
+      }
+    },
+    "d8_forensics": {
+      "type": "decision",
+      "title": "Forensic investigation",
+      "situation": "Determine initial access and scope.",
+      "evidence": [],
+      "stakeholders": [],
+      "choices": [
+        {
+          "id": "a",
+          "label": "Preserve evidence and identify initial access vector",
+          "next": "d7_postmortem",
+          "effects": {
+            "containment": 8,
+            "impact": 4,
+            "compliance": 10,
+            "time": 5
+          },
+          "feedback": "Informs preventive fixes.",
+          "bestPractice": true
+        },
+        {
+          "id": "b",
+          "label": "Collect partial logs",
+          "next": "d7_postmortem",
+          "effects": {
+            "containment": 4,
+            "impact": 0,
+            "compliance": 4,
+            "time": 3
+          },
+          "feedback": "Gaps reduce learning.",
+          "bestPractice": false
+        },
+        {
+          "id": "c",
+          "label": "Skip forensics",
+          "next": "outcome_bad",
+          "effects": {
+            "containment": -2,
+            "impact": -5,
+            "compliance": -8,
+            "time": 1
+          },
+          "feedback": "Misses root cause.",
+          "bestPractice": false
+        }
+      ],
+      "reference": {
+        "topic": "Ransomware forensics",
+        "concepts": [
+          "root cause",
+          "initial access",
+          "evidence"
+        ],
+        "playbook": [
+          "NIST SP 800-61; MITRE ATT&CK Initial Access"
+        ]
+      }
+    },
+    "outcome_good": {
+      "type": "outcome",
+      "title": "Resilient recovery achieved",
+      "situation": "Ransomware contained, systems restored from clean backups, controls improved.",
+      "evidence": [],
+      "stakeholders": [],
+      "choices": [],
+      "reference": {
+        "topic": "",
+        "concepts": [],
+        "playbook": []
+      }
+    },
+    "outcome_bad": {
+      "type": "outcome",
+      "title": "Catastrophic data loss",
+      "situation": "Poor containment and recovery choices led to extended outage and data loss.",
+      "evidence": [],
+      "stakeholders": [],
+      "choices": [],
+      "reference": {
+        "topic": "",
+        "concepts": [],
+        "playbook": []
+      }
+    }
+  },
+  "debrief": {
+    "expertPath": [
+      "d1_detection",
+      "d2_isolate",
+      "d3_keys",
+      "d4_backups",
+      "d5_restore_vs_negotiate",
+      "d6_restore_exec",
+      "d8_forensics",
+      "d7_postmortem",
+      "outcome_good"
+    ],
+    "keyLessons": [
+      "Isolate fast to stop spread.",
+      "Protect KMS and verify immutable backups.",
+      "Prefer restore over paying ransom.",
+      "Rebuild from clean images and validate integrity.",
+      "Perform forensics and harden post-incident."
+    ],
+    "runbook": [
+      "Declare incident",
+      "Isolate affected systems",
+      "Secure KMS keys",
+      "Validate backups",
+      "Restore from clean backups",
+      "Rebuild and validate",
+      "Forensics and hardening"
+    ]
+  }
+}

@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="CyberSim — an incident response playbook simulator with branching scenarios.">
+  <title>CyberSim — Incident Response Playbook Simulator</title>
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+  <a class="skip-link" href="#view">Skip to content</a>
+
+  <header class="masthead">
+    <a class="brand" href="/" aria-label="CyberSim home">
+      <svg class="brand-mark" viewBox="0 0 32 32" fill="none" aria-hidden="true">
+        <path d="M4 7h24v18H4z" stroke="currentColor" stroke-width="1.5"/>
+        <path d="M16 7v18" stroke="currentColor" stroke-width="1.5"/>
+        <path d="M8 12h5M8 16h5M8 20h3M19 12h5M19 16h5M19 20h3" stroke="currentColor" stroke-width="1.2"/>
+      </svg>
+      <span>
+        <span class="wordmark">CyberSim</span>
+        <span class="brand-tag">The Incident Response Gazette</span>
+      </span>
+    </a>
+
+    <p id="dateline" class="dateline">Vol. I · No. 1</p>
+
+    <nav class="top-nav" aria-label="Main navigation">
+      <button class="nav-link active" data-view="catalog">The Book</button>
+      <button class="nav-link" data-view="play">Simulation</button>
+      <button class="nav-link" data-view="history">History</button>
+      <button class="nav-link" data-view="knowledge">Knowledge Base</button>
+      <span class="model-pill"><span id="statusDot" class="status-dot"></span><span id="statusLabel">connecting…</span></span>
+    </nav>
+  </header>
+
+  <div class="shell">
+    <main id="view" class="view active" aria-live="polite"></main>
+  </div>
+
+  <div id="toastStack" class="toast-stack" aria-live="polite"></div>
+
+  <script src="/static/app.js" defer></script>
+</body>
+</html>

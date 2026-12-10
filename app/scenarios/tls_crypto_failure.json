@@ -1,0 +1,424 @@
+{
+  "id": "tls_crypto_failure",
+  "title": "Expired and Weak TLS Certificate with PKI Compromise",
+  "category": "Cryptography",
+  "difficulty": "intermediate",
+  "estimatedMinutes": 10,
+  "summary": "A public-facing service uses an expired certificate signed with SHA-1/MD5 and a suspected PKI compromise. Remediate TLS posture, certificate lifecycle, and trust store.",
+  "learningObjectives": [],
+  "tags": [],
+  "frameworks": [
+    "NIST SP 800-61",
+    "MITRE ATT&CK"
+  ],
+  "start": "d1_detection",
+  "nodes": {
+    "d1_detection": {
+      "type": "decision",
+      "title": "Triage TLS failure",
+      "situation": "Service presents expired/weak cert. First action?",
+      "evidence": [],
+      "stakeholders": [],
+      "choices": [
+        {
+          "id": "a",
+          "label": "Declare incident and assess scope of affected services",
+          "next": "d2_contain",
+          "effects": {
+            "containment": 10,
+            "impact": 4,
+            "compliance": 8,
+            "time": 2
+          },
+          "feedback": "Establishes scope before changes.",
+          "bestPractice": true
+        },
+        {
+          "id": "b",
+          "label": "Immediately replace cert without scope review",
+          "next": "d2_contain",
+          "effects": {
+            "containment": 6,
+            "impact": 2,
+            "compliance": 4,
+            "time": 1
+          },
+          "feedback": "May miss other affected endpoints.",
+          "bestPractice": false
+        },
+        {
+          "id": "c",
+          "label": "Ignore warnings; service still works",
+          "next": "outcome_bad",
+          "effects": {
+            "containment": -8,
+            "impact": -6,
+            "compliance": -10,
+            "time": 1
+          },
+          "feedback": "Prolongs insecure exposure.",
+          "bestPractice": false
+        }
+      ],
+      "reference": {
+        "topic": "TLS incident triage",
+        "concepts": [
+          "certificate expiry",
+          "weak algorithms",
+          "user impact"
+        ],
+        "playbook": [
+          "NIST SP 800-61 Identification"
+        ]
+      }
+    },
+    "d2_contain": {
+      "type": "decision",
+      "title": "Contain weak TLS exposure",
+      "situation": "Reduce risk while fixing PKI.",
+      "evidence": [],
+      "stakeholders": [],
+      "choices": [
+        {
+          "id": "a",
+          "label": "Disable TLS 1.0/1.1, weak ciphers; enable HSTS",
+          "next": "d3_pki",
+          "effects": {
+            "containment": 16,
+            "impact": 5,
+            "compliance": 10,
+            "time": 3
+          },
+          "feedback": "Removes weak crypto paths immediately.",
+          "bestPractice": true
+        },
+        {
+          "id": "b",
+          "label": "Disable only MD5/SHA1 ciphers",
+          "next": "d3_pki",
+          "effects": {
+            "containment": 8,
+            "impact": 2,
+            "compliance": 4,
+            "time": 2
+          },
+          "feedback": "Leaves protocol downgrade risks.",
+          "bestPractice": false
+        },
+        {
+          "id": "c",
+          "label": "Keep compatibility with legacy clients",
+          "next": "outcome_bad",
+          "effects": {
+            "containment": -4,
+            "impact": -4,
+            "compliance": -6,
+            "time": 1
+          },
+          "feedback": "Preserves insecure access.",
+          "bestPractice": false
+        }
+      ],
+      "reference": {
+        "topic": "TLS containment",
+        "concepts": [
+          "disable weak protocols",
+          "cipher suites",
+          "HSTS"
+        ],
+        "playbook": [
+          "NIST SP 800-61 Containment; Mozilla TLS guidelines"
+        ]
+      }
+    },
+    "d3_pki": {
+      "type": "decision",
+      "title": "Investigate PKI compromise",
+      "situation": "Determine unauthorized issuance and scope.",
+      "evidence": [],
+      "stakeholders": [],
+      "choices": [
+        {
+          "id": "a",
+          "label": "Review CA logs/CT, identify rogue certs, revoke",
+          "next": "d4_cert_reissue",
+          "effects": {
+            "containment": 14,
+            "impact": 6,
+            "compliance": 12,
+            "time": 4
+          },
+          "feedback": "Removes attacker-issued trust.",
+          "bestPractice": true
+        },
+        {
+          "id": "b",
+          "label": "Revoke only reported cert",
+          "next": "d4_cert_reissue",
+          "effects": {
+            "containment": 6,
+            "impact": 2,
+            "compliance": 4,
+            "time": 2
+          },
+          "feedback": "May miss additional rogue certs.",
+          "bestPractice": false
+        },
+        {
+          "id": "c",
+          "label": "Trust existing certs until expiry",
+          "next": "outcome_bad",
+          "effects": {
+            "containment": -6,
+            "impact": -5,
+            "compliance": -10,
+            "time": 1
+          },
+          "feedback": "Leaves compromised trust in place.",
+          "bestPractice": false
+        }
+      ],
+      "reference": {
+        "topic": "PKI compromise response",
+        "concepts": [
+          "CA compromise",
+          "certificate revocation",
+          "CT logs"
+        ],
+        "playbook": [
+          "NIST SP 800-61; RFC 5280"
+        ]
+      }
+    },
+    "d4_cert_reissue": {
+      "type": "decision",
+      "title": "Reissue certificates",
+      "situation": "Replace certs with strong modern standards.",
+      "evidence": [],
+      "stakeholders": [],
+      "choices": [
+        {
+          "id": "a",
+          "label": "Reissue with SHA-256 and strong keys; automate renewal",
+          "next": "d5_trust_store",
+          "effects": {
+            "containment": 14,
+            "impact": 5,
+            "compliance": 12,
+            "time": 4
+          },
+          "feedback": "Modernizes crypto and prevents expiry recurrence.",
+          "bestPractice": true
+        },
+        {
+          "id": "b",
+          "label": "Reissue with SHA-256 manually",
+          "next": "d5_trust_store",
+          "effects": {
+            "containment": 8,
+            "impact": 2,
+            "compliance": 6,
+            "time": 3
+          },
+          "feedback": "Manual process risks future expiry.",
+          "bestPractice": false
+        },
+        {
+          "id": "c",
+          "label": "Reuse existing key pair",
+          "next": "outcome_bad",
+          "effects": {
+            "containment": -4,
+            "impact": -4,
+            "compliance": -8,
+            "time": 2
+          },
+          "feedback": "Compromised keys undermine new cert.",
+          "bestPractice": false
+        }
+      ],
+      "reference": {
+        "topic": "Certificate reissuance",
+        "concepts": [
+          "SHA-256",
+          "RSA 2048/ECDSA",
+          "automation",
+          "ACME"
+        ],
+        "playbook": [
+          "CA/B Forum Baseline Requirements"
+        ]
+      }
+    },
+    "d5_trust_store": {
+      "type": "decision",
+      "title": "Update trust stores",
+      "situation": "Ensure clients trust only valid CA/certs.",
+      "evidence": [],
+      "stakeholders": [],
+      "choices": [
+        {
+          "id": "a",
+          "label": "Update trust stores, enable OCSP stapling and CRL checks",
+          "next": "d6_monitoring",
+          "effects": {
+            "containment": 12,
+            "impact": 4,
+            "compliance": 10,
+            "time": 4
+          },
+          "feedback": "Improves revocation and trust validation.",
+          "bestPractice": true
+        },
+        {
+          "id": "b",
+          "label": "Update trust stores only",
+          "next": "d6_monitoring",
+          "effects": {
+            "containment": 6,
+            "impact": 2,
+            "compliance": 4,
+            "time": 2
+          },
+          "feedback": "Misses revocation enforcement.",
+          "bestPractice": false
+        },
+        {
+          "id": "c",
+          "label": "Leave trust stores unchanged",
+          "next": "outcome_bad",
+          "effects": {
+            "containment": -4,
+            "impact": -3,
+            "compliance": -6,
+            "time": 1
+          },
+          "feedback": "Clients may trust revoked/rogue certs.",
+          "bestPractice": false
+        }
+      ],
+      "reference": {
+        "topic": "Trust store management",
+        "concepts": [
+          "trust anchors",
+          "revocation checking",
+          "OCSP/CRL"
+        ],
+        "playbook": [
+          "NIST SP 800-57; Mozilla CA policy"
+        ]
+      }
+    },
+    "d6_monitoring": {
+      "type": "decision",
+      "title": "Monitoring and prevention",
+      "situation": "Detect future TLS/PKI issues.",
+      "evidence": [],
+      "stakeholders": [],
+      "choices": [
+        {
+          "id": "a",
+          "label": "Implement expiry monitoring, CT alerts, periodic TLS scans",
+          "next": "outcome_good",
+          "effects": {
+            "containment": 12,
+            "impact": 6,
+            "compliance": 12,
+            "time": 5
+          },
+          "feedback": "Sustained visibility and prevention.",
+          "bestPractice": true
+        },
+        {
+          "id": "b",
+          "label": "Manual calendar reminders",
+          "next": "outcome_good",
+          "effects": {
+            "containment": 4,
+            "impact": 2,
+            "compliance": 4,
+            "time": 2
+          },
+          "feedback": "Manual reminders are error-prone.",
+          "bestPractice": false
+        },
+        {
+          "id": "c",
+          "label": "No ongoing monitoring",
+          "next": "outcome_bad",
+          "effects": {
+            "containment": -6,
+            "impact": -5,
+            "compliance": -8,
+            "time": 1
+          },
+          "feedback": "Future expiry likely recurs.",
+          "bestPractice": false
+        }
+      ],
+      "reference": {
+        "topic": "Crypto monitoring",
+        "concepts": [
+          "cert expiry monitoring",
+          "CT monitoring",
+          "TLS scanning"
+        ],
+        "playbook": [
+          "NIST SP 800-61 Post-Incident"
+        ]
+      }
+    },
+    "outcome_good": {
+      "type": "outcome",
+      "title": "TLS posture restored",
+      "situation": "Weak crypto removed, PKI compromise remediated, monitoring in place.",
+      "evidence": [],
+      "stakeholders": [],
+      "choices": [],
+      "reference": {
+        "topic": "",
+        "concepts": [],
+        "playbook": []
+      }
+    },
+    "outcome_bad": {
+      "type": "outcome",
+      "title": "Continued crypto exposure",
+      "situation": "Weak TLS and PKI trust issues remain unresolved.",
+      "evidence": [],
+      "stakeholders": [],
+      "choices": [],
+      "reference": {
+        "topic": "",
+        "concepts": [],
+        "playbook": []
+      }
+    }
+  },
+  "debrief": {
+    "expertPath": [
+      "d1_detection",
+      "d2_contain",
+      "d3_pki",
+      "d4_cert_reissue",
+      "d5_trust_store",
+      "d6_monitoring",
+      "outcome_good"
+    ],
+    "keyLessons": [
+      "Disable weak protocols/ciphers promptly.",
+      "Investigate PKI compromise via CT logs.",
+      "Reissue with strong algorithms and automate renewal.",
+      "Enforce revocation checking.",
+      "Monitor certificates continuously."
+    ],
+    "runbook": [
+      "Triage TLS failure",
+      "Disable weak protocols/ciphers",
+      "Investigate PKI compromise",
+      "Reissue strong certs",
+      "Update trust stores",
+      "Implement monitoring"
+    ]
+  }
+}

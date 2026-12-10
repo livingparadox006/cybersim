@@ -1,0 +1,14 @@
+node_modules/
+data/
+__pycache__/
+*.pyc
+*.pyo
+.agents/
+.git/
+*.tar.gz
+cybersim-full-source.txt
+The Quiet Hours.html
+Glow button.html
+*:Zone.Identifier
+.DS_Store
+.env

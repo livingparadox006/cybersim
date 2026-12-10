@@ -1,0 +1,425 @@
+{
+  "id": "ddos_cloud",
+  "title": "DDoS Attack Against Cloud Application",
+  "category": "Cloud Security",
+  "difficulty": "beginner",
+  "estimatedMinutes": 10,
+  "summary": "A volumetric and application-layer DDoS targets a cloud-hosted app. Respond with detection, mitigation, scaling, and resilience.",
+  "learningObjectives": [],
+  "tags": [],
+  "frameworks": [
+    "NIST SP 800-61",
+    "MITRE ATT&CK"
+  ],
+  "start": "d1_detection",
+  "nodes": {
+    "d1_detection": {
+      "type": "decision",
+      "title": "Detect and declare DDoS",
+      "situation": "Service degraded due to traffic spike. First action?",
+      "evidence": [],
+      "stakeholders": [],
+      "choices": [
+        {
+          "id": "a",
+          "label": "Declare incident and confirm DDoS vs flash crowd",
+          "next": "d2_mitigate",
+          "effects": {
+            "containment": 10,
+            "impact": 4,
+            "compliance": 6,
+            "time": 2
+          },
+          "feedback": "Avoids misdirected mitigation.",
+          "bestPractice": true
+        },
+        {
+          "id": "b",
+          "label": "Immediately scale up resources",
+          "next": "d2_mitigate",
+          "effects": {
+            "containment": 6,
+            "impact": 2,
+            "compliance": 4,
+            "time": 2
+          },
+          "feedback": "Scaling alone may not stop attack and increases cost.",
+          "bestPractice": false
+        },
+        {
+          "id": "c",
+          "label": "Take service offline",
+          "next": "outcome_bad",
+          "effects": {
+            "containment": 4,
+            "impact": -8,
+            "compliance": -6,
+            "time": 1
+          },
+          "feedback": "Overreacts and causes unnecessary outage.",
+          "bestPractice": false
+        }
+      ],
+      "reference": {
+        "topic": "DDoS detection",
+        "concepts": [
+          "anomaly detection",
+          "traffic baselines",
+          "incident declaration"
+        ],
+        "playbook": [
+          "NIST SP 800-61 Identification"
+        ]
+      }
+    },
+    "d2_mitigate": {
+      "type": "decision",
+      "title": "Activate DDoS mitigation",
+      "situation": "Engage protective controls.",
+      "evidence": [],
+      "stakeholders": [],
+      "choices": [
+        {
+          "id": "a",
+          "label": "Enable WAF rules, rate limiting, CDN caching, scrubbing",
+          "next": "d3_scale",
+          "effects": {
+            "containment": 18,
+            "impact": 6,
+            "compliance": 8,
+            "time": 3
+          },
+          "feedback": "Layered mitigation reduces attack impact.",
+          "bestPractice": true
+        },
+        {
+          "id": "b",
+          "label": "Enable rate limiting only",
+          "next": "d3_scale",
+          "effects": {
+            "containment": 8,
+            "impact": 2,
+            "compliance": 4,
+            "time": 2
+          },
+          "feedback": "Partial protection leaves volumetric flood.",
+          "bestPractice": false
+        },
+        {
+          "id": "c",
+          "label": "Block all external traffic",
+          "next": "outcome_bad",
+          "effects": {
+            "containment": 6,
+            "impact": -8,
+            "compliance": -6,
+            "time": 1
+          },
+          "feedback": "Denies legitimate users.",
+          "bestPractice": false
+        }
+      ],
+      "reference": {
+        "topic": "DDoS mitigation",
+        "concepts": [
+          "WAF",
+          "rate limiting",
+          "CDN",
+          "scrubbing"
+        ],
+        "playbook": [
+          "NIST SP 800-61 Containment; cloud DDoS best practices"
+        ]
+      }
+    },
+    "d3_scale": {
+      "type": "decision",
+      "title": "Scale and absorb traffic",
+      "situation": "Maintain availability during attack.",
+      "evidence": [],
+      "stakeholders": [],
+      "choices": [
+        {
+          "id": "a",
+          "label": "Auto-scale with load balancing and health checks",
+          "next": "d4_communicate",
+          "effects": {
+            "containment": 10,
+            "impact": 6,
+            "compliance": 6,
+            "time": 4
+          },
+          "feedback": "Maintains service availability.",
+          "bestPractice": true
+        },
+        {
+          "id": "b",
+          "label": "Manual scale-up",
+          "next": "d4_communicate",
+          "effects": {
+            "containment": 6,
+            "impact": 2,
+            "compliance": 4,
+            "time": 3
+          },
+          "feedback": "Slower response to traffic changes.",
+          "bestPractice": false
+        },
+        {
+          "id": "c",
+          "label": "No scaling; rely on mitigation only",
+          "next": "outcome_bad",
+          "effects": {
+            "containment": 2,
+            "impact": -6,
+            "compliance": -4,
+            "time": 1
+          },
+          "feedback": "Service remains degraded.",
+          "bestPractice": false
+        }
+      ],
+      "reference": {
+        "topic": "Elastic scaling",
+        "concepts": [
+          "auto-scaling",
+          "load balancing",
+          "capacity planning"
+        ],
+        "playbook": [
+          "Cloud resilience; NIST SP 800-61 Recovery"
+        ]
+      }
+    },
+    "d4_communicate": {
+      "type": "decision",
+      "title": "Customer communication",
+      "situation": "Keep users informed during degradation.",
+      "evidence": [],
+      "stakeholders": [],
+      "choices": [
+        {
+          "id": "a",
+          "label": "Publish status updates and SLA guidance",
+          "next": "d5_resilience",
+          "effects": {
+            "containment": 5,
+            "impact": 5,
+            "compliance": 8,
+            "time": 2
+          },
+          "feedback": "Maintains customer trust.",
+          "bestPractice": true
+        },
+        {
+          "id": "b",
+          "label": "Internal updates only",
+          "next": "d5_resilience",
+          "effects": {
+            "containment": 2,
+            "impact": 0,
+            "compliance": 2,
+            "time": 1
+          },
+          "feedback": "Customers left uninformed.",
+          "bestPractice": false
+        },
+        {
+          "id": "c",
+          "label": "No communication",
+          "next": "outcome_bad",
+          "effects": {
+            "containment": -2,
+            "impact": -4,
+            "compliance": -6,
+            "time": 1
+          },
+          "feedback": "Damages trust and SLA compliance.",
+          "bestPractice": false
+        }
+      ],
+      "reference": {
+        "topic": "Incident communications",
+        "concepts": [
+          "status page",
+          "transparency",
+          "SLA"
+        ],
+        "playbook": [
+          "NIST SP 800-61 Post-Incident"
+        ]
+      }
+    },
+    "d5_resilience": {
+      "type": "decision",
+      "title": "Post-incident resilience",
+      "situation": "Improve architecture to withstand future DDoS.",
+      "evidence": [],
+      "stakeholders": [],
+      "choices": [
+        {
+          "id": "a",
+          "label": "Implement multi-region, anycast, and DDoS runbooks",
+          "next": "d6_forensics",
+          "effects": {
+            "containment": 14,
+            "impact": 8,
+            "compliance": 12,
+            "time": 6
+          },
+          "feedback": "Durable resilience improvements.",
+          "bestPractice": true
+        },
+        {
+          "id": "b",
+          "label": "Increase WAF limits only",
+          "next": "d6_forensics",
+          "effects": {
+            "containment": 6,
+            "impact": 2,
+            "compliance": 4,
+            "time": 3
+          },
+          "feedback": "Partial improvement.",
+          "bestPractice": false
+        },
+        {
+          "id": "c",
+          "label": "No resilience changes",
+          "next": "outcome_bad",
+          "effects": {
+            "containment": -4,
+            "impact": -5,
+            "compliance": -6,
+            "time": 1
+          },
+          "feedback": "Leaves future DDoS risk unaddressed.",
+          "bestPractice": false
+        }
+      ],
+      "reference": {
+        "topic": "DDoS resilience",
+        "concepts": [
+          "multi-region",
+          "anycast",
+          "chaos testing",
+          "runbooks"
+        ],
+        "playbook": [
+          "NIST SP 800-61 Post-Incident; cloud best practices"
+        ]
+      }
+    },
+    "d6_forensics": {
+      "type": "decision",
+      "title": "Forensics and tuning",
+      "situation": "Analyze attack and tune defenses.",
+      "evidence": [],
+      "stakeholders": [],
+      "choices": [
+        {
+          "id": "a",
+          "label": "Analyze logs and tune WAF/CDN rules",
+          "next": "outcome_good",
+          "effects": {
+            "containment": 8,
+            "impact": 4,
+            "compliance": 8,
+            "time": 4
+          },
+          "feedback": "Improves future detection/mitigation.",
+          "bestPractice": true
+        },
+        {
+          "id": "b",
+          "label": "Partial log review",
+          "next": "outcome_good",
+          "effects": {
+            "containment": 4,
+            "impact": 2,
+            "compliance": 4,
+            "time": 2
+          },
+          "feedback": "Some learning but gaps remain.",
+          "bestPractice": false
+        },
+        {
+          "id": "c",
+          "label": "Skip analysis",
+          "next": "outcome_bad",
+          "effects": {
+            "containment": -2,
+            "impact": -3,
+            "compliance": -4,
+            "time": 1
+          },
+          "feedback": "Misses learning opportunities.",
+          "bestPractice": false
+        }
+      ],
+      "reference": {
+        "topic": "Post-DDoS analysis",
+        "concepts": [
+          "log analysis",
+          "attack signatures",
+          "tuning"
+        ],
+        "playbook": [
+          "NIST SP 800-61 Post-Incident"
+        ]
+      }
+    },
+    "outcome_good": {
+      "type": "outcome",
+      "title": "Service protected and resilience improved",
+      "situation": "DDoS mitigated, availability maintained, defenses strengthened.",
+      "evidence": [],
+      "stakeholders": [],
+      "choices": [],
+      "reference": {
+        "topic": "",
+        "concepts": [],
+        "playbook": []
+      }
+    },
+    "outcome_bad": {
+      "type": "outcome",
+      "title": "Prolonged outage",
+      "situation": "Inadequate mitigation led to extended service disruption.",
+      "evidence": [],
+      "stakeholders": [],
+      "choices": [],
+      "reference": {
+        "topic": "",
+        "concepts": [],
+        "playbook": []
+      }
+    }
+  },
+  "debrief": {
+    "expertPath": [
+      "d1_detection",
+      "d2_mitigate",
+      "d3_scale",
+      "d4_communicate",
+      "d5_resilience",
+      "d6_forensics",
+      "outcome_good"
+    ],
+    "keyLessons": [
+      "Confirm DDoS before reacting.",
+      "Use layered mitigation (WAF, CDN, scrubbing).",
+      "Scale elastically with health checks.",
+      "Communicate with customers.",
+      "Improve multi-region resilience."
+    ],
+    "runbook": [
+      "Detect and declare",
+      "Activate mitigation",
+      "Scale resources",
+      "Communicate status",
+      "Improve resilience",
+      "Analyze and tune"
+    ]
+  }
+}

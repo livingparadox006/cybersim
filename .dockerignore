@@ -1,0 +1,11 @@
+node_modules
+frontend/node_modules
+frontend/dist
+data
+.agents
+__pycache__
+*.pyc
+*.pyo
+cybersim-source.tar.gz
+cybersim-full-source.txt
+*.html

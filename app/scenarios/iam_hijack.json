@@ -1,0 +1,427 @@
+{
+  "id": "iam_hijack",
+  "title": "Stolen Admin Credentials with No MFA and Privilege Escalation",
+  "category": "Cloud Security",
+  "difficulty": "intermediate",
+  "estimatedMinutes": 10,
+  "summary": "An attacker uses phished cloud admin credentials without MFA to escalate privileges, create backdoor users, and access sensitive resources. Respond with containment, IAM hardening, forensics, and recovery.",
+  "learningObjectives": [],
+  "tags": [],
+  "frameworks": [
+    "NIST SP 800-61",
+    "SANS PICERL",
+    "MITRE ATT&CK"
+  ],
+  "start": "d1_alert",
+  "nodes": {
+    "d1_alert": {
+      "type": "decision",
+      "title": "Initial containment of compromised admin",
+      "situation": "A high-risk login for an admin account without MFA is detected. First action?",
+      "evidence": [],
+      "stakeholders": [],
+      "choices": [
+        {
+          "id": "a",
+          "label": "Disable account, revoke sessions, enforce MFA",
+          "next": "d2_backdoors",
+          "effects": {
+            "containment": 20,
+            "impact": 6,
+            "compliance": 12,
+            "time": 2
+          },
+          "feedback": "Stops active attacker access quickly.",
+          "bestPractice": true
+        },
+        {
+          "id": "b",
+          "label": "Reset password only",
+          "next": "d2_backdoors",
+          "effects": {
+            "containment": 8,
+            "impact": 2,
+            "compliance": 4,
+            "time": 1
+          },
+          "feedback": "Active sessions/backdoors may remain.",
+          "bestPractice": false
+        },
+        {
+          "id": "c",
+          "label": "Monitor quietly to observe attacker",
+          "next": "outcome_bad",
+          "effects": {
+            "containment": -5,
+            "impact": -8,
+            "compliance": -8,
+            "time": 4
+          },
+          "feedback": "Observation without containment risks further damage.",
+          "bestPractice": false
+        }
+      ],
+      "reference": {
+        "topic": "Identity compromise containment",
+        "concepts": [
+          "MFA",
+          "session revocation",
+          "containment"
+        ],
+        "playbook": [
+          "NIST SP 800-61 Containment; SANS PICERL Containment"
+        ]
+      }
+    },
+    "d2_backdoors": {
+      "type": "decision",
+      "title": "Hunt and remove backdoors",
+      "situation": "Identify attacker-created users, roles, keys, and policies.",
+      "evidence": [],
+      "stakeholders": [],
+      "choices": [
+        {
+          "id": "a",
+          "label": "Audit all IAM changes; remove rogue users/keys/policies",
+          "next": "d3_scope",
+          "effects": {
+            "containment": 18,
+            "impact": 7,
+            "compliance": 12,
+            "time": 5
+          },
+          "feedback": "Eliminates persistence mechanisms.",
+          "bestPractice": true
+        },
+        {
+          "id": "b",
+          "label": "Remove only the new user",
+          "next": "d3_scope",
+          "effects": {
+            "containment": 8,
+            "impact": 2,
+            "compliance": 4,
+            "time": 2
+          },
+          "feedback": "Misses access keys and policy changes.",
+          "bestPractice": false
+        },
+        {
+          "id": "c",
+          "label": "Leave backdoors for forensic tracking",
+          "next": "outcome_bad",
+          "effects": {
+            "containment": -8,
+            "impact": -6,
+            "compliance": -10,
+            "time": 3
+          },
+          "feedback": "Leaving access open invites further compromise.",
+          "bestPractice": false
+        }
+      ],
+      "reference": {
+        "topic": "Privilege escalation & persistence",
+        "concepts": [
+          "backdoor users",
+          "access keys",
+          "IAM policies",
+          "MITRE T1098"
+        ],
+        "playbook": [
+          "MITRE ATT&CK Persistence/Privilege Escalation; NIST SP 800-61"
+        ]
+      }
+    },
+    "d3_scope": {
+      "type": "decision",
+      "title": "Assess blast radius",
+      "situation": "Determine resources and data touched by compromised identity.",
+      "evidence": [],
+      "stakeholders": [],
+      "choices": [
+        {
+          "id": "a",
+          "label": "Correlate CloudTrail with asset inventory and data stores",
+          "next": "d4_hardening",
+          "effects": {
+            "containment": 10,
+            "impact": 8,
+            "compliance": 12,
+            "time": 4
+          },
+          "feedback": "Accurate scope informs notification and recovery.",
+          "bestPractice": true
+        },
+        {
+          "id": "b",
+          "label": "Check only production account",
+          "next": "d4_hardening",
+          "effects": {
+            "containment": 4,
+            "impact": 0,
+            "compliance": 4,
+            "time": 2
+          },
+          "feedback": "Misses cross-account and sandbox exposure.",
+          "bestPractice": false
+        },
+        {
+          "id": "c",
+          "label": "Assume full environment compromised",
+          "next": "d4_hardening",
+          "effects": {
+            "containment": 2,
+            "impact": -5,
+            "compliance": 2,
+            "time": 3
+          },
+          "feedback": "Over-scoping wastes resources but still requires validation.",
+          "bestPractice": false
+        }
+      ],
+      "reference": {
+        "topic": "Blast radius analysis",
+        "concepts": [
+          "resource inventory",
+          "data access review",
+          "impact assessment"
+        ],
+        "playbook": [
+          "NIST SP 800-61 Identification"
+        ]
+      }
+    },
+    "d4_hardening": {
+      "type": "decision",
+      "title": "Harden identity controls",
+      "situation": "Prevent recurrence via MFA, least privilege, and policy guardrails.",
+      "evidence": [],
+      "stakeholders": [],
+      "choices": [
+        {
+          "id": "a",
+          "label": "Enforce MFA, least privilege, SCPs, permission boundaries",
+          "next": "d5_forensics",
+          "effects": {
+            "containment": 16,
+            "impact": 6,
+            "compliance": 15,
+            "time": 6
+          },
+          "feedback": "Strong preventive control set.",
+          "bestPractice": true
+        },
+        {
+          "id": "b",
+          "label": "Enforce MFA only",
+          "next": "d5_forensics",
+          "effects": {
+            "containment": 8,
+            "impact": 3,
+            "compliance": 6,
+            "time": 3
+          },
+          "feedback": "MFA alone doesn't limit privilege abuse.",
+          "bestPractice": false
+        },
+        {
+          "id": "c",
+          "label": "Delay hardening until after full recovery",
+          "next": "outcome_bad",
+          "effects": {
+            "containment": -4,
+            "impact": -5,
+            "compliance": -8,
+            "time": 1
+          },
+          "feedback": "Leaves identity attack path open.",
+          "bestPractice": false
+        }
+      ],
+      "reference": {
+        "topic": "IAM hardening",
+        "concepts": [
+          "MFA",
+          "least privilege",
+          "SCP",
+          "permission boundaries"
+        ],
+        "playbook": [
+          "CIS; NIST SP 800-53 AC/IA"
+        ]
+      }
+    },
+    "d5_forensics": {
+      "type": "decision",
+      "title": "Forensic preservation and timeline",
+      "situation": "Preserve logs and build incident timeline.",
+      "evidence": [],
+      "stakeholders": [],
+      "choices": [
+        {
+          "id": "a",
+          "label": "Preserve immutable logs and build full timeline",
+          "next": "d6_recovery",
+          "effects": {
+            "containment": 8,
+            "impact": 5,
+            "compliance": 12,
+            "time": 4
+          },
+          "feedback": "Supports legal and regulatory response.",
+          "bestPractice": true
+        },
+        {
+          "id": "b",
+          "label": "Collect partial logs from primary account",
+          "next": "d6_recovery",
+          "effects": {
+            "containment": 4,
+            "impact": 0,
+            "compliance": 4,
+            "time": 2
+          },
+          "feedback": "Gaps weaken investigation.",
+          "bestPractice": false
+        },
+        {
+          "id": "c",
+          "label": "Skip forensics to restore faster",
+          "next": "outcome_bad",
+          "effects": {
+            "containment": -2,
+            "impact": -6,
+            "compliance": -12,
+            "time": 1
+          },
+          "feedback": "Loses evidence needed for accountability.",
+          "bestPractice": false
+        }
+      ],
+      "reference": {
+        "topic": "Forensics & evidence",
+        "concepts": [
+          "log preservation",
+          "chain of custody",
+          "timeline"
+        ],
+        "playbook": [
+          "NIST SP 800-61; SANS PICERL"
+        ]
+      }
+    },
+    "d6_recovery": {
+      "type": "decision",
+      "title": "Recovery and validation",
+      "situation": "Restore services and validate no lingering access.",
+      "evidence": [],
+      "stakeholders": [],
+      "choices": [
+        {
+          "id": "a",
+          "label": "Restore with least privilege and validate access",
+          "next": "outcome_good",
+          "effects": {
+            "containment": 12,
+            "impact": 8,
+            "compliance": 12,
+            "time": 5
+          },
+          "feedback": "Safe restoration with verification.",
+          "bestPractice": true
+        },
+        {
+          "id": "b",
+          "label": "Restore original permissions to reduce downtime",
+          "next": "outcome_bad",
+          "effects": {
+            "containment": -6,
+            "impact": -4,
+            "compliance": -8,
+            "time": 2
+          },
+          "feedback": "Reintroduces overprivileged access.",
+          "bestPractice": false
+        },
+        {
+          "id": "c",
+          "label": "Restore and monitor only",
+          "next": "outcome_good",
+          "effects": {
+            "containment": 4,
+            "impact": 2,
+            "compliance": 4,
+            "time": 3
+          },
+          "feedback": "Monitoring helps but lacks proactive validation.",
+          "bestPractice": false
+        }
+      ],
+      "reference": {
+        "topic": "Recovery validation",
+        "concepts": [
+          "service restoration",
+          "access review",
+          "post-incident review"
+        ],
+        "playbook": [
+          "SANS PICERL Recovery; NIST SP 800-61 Recovery"
+        ]
+      }
+    },
+    "outcome_good": {
+      "type": "outcome",
+      "title": "Identity secured and operations restored",
+      "situation": "Compromised identity contained, backdoors removed, controls hardened, services validated.",
+      "evidence": [],
+      "stakeholders": [],
+      "choices": [],
+      "reference": {
+        "topic": "",
+        "concepts": [],
+        "playbook": []
+      }
+    },
+    "outcome_bad": {
+      "type": "outcome",
+      "title": "Persistent identity compromise",
+      "situation": "Weak containment allowed attacker persistence and expanded impact.",
+      "evidence": [],
+      "stakeholders": [],
+      "choices": [],
+      "reference": {
+        "topic": "",
+        "concepts": [],
+        "playbook": []
+      }
+    }
+  },
+  "debrief": {
+    "expertPath": [
+      "d1_alert",
+      "d2_backdoors",
+      "d3_scope",
+      "d4_hardening",
+      "d5_forensics",
+      "d6_recovery",
+      "outcome_good"
+    ],
+    "keyLessons": [
+      "Revoke sessions and enforce MFA immediately.",
+      "Hunt all persistence, not just obvious users.",
+      "Assess blast radius across accounts.",
+      "Harden identity with least privilege and guardrails.",
+      "Preserve evidence and validate recovery."
+    ],
+    "runbook": [
+      "Disable compromised identity",
+      "Revoke sessions and keys",
+      "Audit and remove backdoors",
+      "Determine blast radius",
+      "Enforce MFA and least privilege",
+      "Preserve logs/timeline",
+      "Validate recovery"
+    ]
+  }
+}

@@ -1,0 +1,488 @@
+{
+  "id": "exposed_bucket",
+  "title": "Misconfigured Cloud Storage Bucket Exposing Customer Data",
+  "category": "Cloud Security",
+  "difficulty": "beginner",
+  "estimatedMinutes": 10,
+  "summary": "An anonymous S3-compatible bucket named customer-exports is found publicly readable, exposing PII and payment metadata. Respond using shared responsibility, IAM least privilege, encryption at rest, logging, and MFA.",
+  "learningObjectives": [],
+  "tags": [],
+  "frameworks": [
+    "NIST SP 800-61",
+    "SANS PICERL",
+    "MITRE ATT&CK"
+  ],
+  "start": "d1_discovery",
+  "nodes": {
+    "d1_discovery": {
+      "type": "decision",
+      "title": "Contain the public exposure",
+      "situation": "You confirm the bucket is world-readable. What is your first action?",
+      "evidence": [],
+      "stakeholders": [],
+      "choices": [
+        {
+          "id": "a",
+          "label": "Block public access and apply private bucket policy immediately",
+          "next": "d2_scope",
+          "effects": {
+            "containment": 18,
+            "impact": 5,
+            "compliance": 10,
+            "time": 2
+          },
+          "feedback": "Fast containment limits further data loss and aligns with incident response best practice.",
+          "bestPractice": true
+        },
+        {
+          "id": "b",
+          "label": "Notify stakeholders first, then plan changes",
+          "next": "d2_scope",
+          "effects": {
+            "containment": 5,
+            "impact": -2,
+            "compliance": 3,
+            "time": 4
+          },
+          "feedback": "Communication matters, but delaying containment allows continued exfiltration.",
+          "bestPractice": false
+        },
+        {
+          "id": "c",
+          "label": "Delete the bucket to stop access",
+          "next": "outcome_bad",
+          "effects": {
+            "containment": 10,
+            "impact": 15,
+            "compliance": -10,
+            "time": 1
+          },
+          "feedback": "Destruction loses forensic evidence and may violate retention/compliance obligations.",
+          "bestPractice": false
+        }
+      ],
+      "reference": {
+        "topic": "Shared responsibility & storage misconfiguration",
+        "concepts": [
+          "shared responsibility",
+          "misconfigured storage buckets",
+          "containment"
+        ],
+        "playbook": [
+          "NIST SP 800-61 Preparation/Identification; SANS PICERL Containment"
+        ]
+      }
+    },
+    "d2_scope": {
+      "type": "decision",
+      "title": "Determine data scope and classification",
+      "situation": "Identify what data was exposed and its sensitivity.",
+      "evidence": [],
+      "stakeholders": [],
+      "choices": [
+        {
+          "id": "a",
+          "label": "Run inventory + classify exposed objects; preserve logs",
+          "next": "d3_credentials",
+          "effects": {
+            "containment": 8,
+            "impact": 8,
+            "compliance": 12,
+            "time": 4
+          },
+          "feedback": "Accurate scope drives notifications and regulatory response.",
+          "bestPractice": true
+        },
+        {
+          "id": "b",
+          "label": "Estimate scope from object count only",
+          "next": "d3_credentials",
+          "effects": {
+            "containment": 3,
+            "impact": 0,
+            "compliance": 4,
+            "time": 2
+          },
+          "feedback": "Underestimates sensitive records and risks non-compliance.",
+          "bestPractice": false
+        },
+        {
+          "id": "c",
+          "label": "Skip scope analysis to speed remediation",
+          "next": "d4_logging",
+          "effects": {
+            "containment": 2,
+            "impact": -5,
+            "compliance": -8,
+            "time": 1
+          },
+          "feedback": "Missing scope prevents proper breach assessment and reporting.",
+          "bestPractice": false
+        }
+      ],
+      "reference": {
+        "topic": "Data classification & impact assessment",
+        "concepts": [
+          "impact analysis",
+          "data classification",
+          "evidence collection"
+        ],
+        "playbook": [
+          "NIST SP 800-61 Identification; SANS PICERL Identification"
+        ]
+      }
+    },
+    "d3_credentials": {
+      "type": "decision",
+      "title": "Rotate and protect credentials",
+      "situation": "Bucket access may rely on long-lived keys. Secure access paths.",
+      "evidence": [],
+      "stakeholders": [],
+      "choices": [
+        {
+          "id": "a",
+          "label": "Rotate keys, enforce IAM roles, require MFA for admins",
+          "next": "d4_logging",
+          "effects": {
+            "containment": 15,
+            "impact": 6,
+            "compliance": 12,
+            "time": 3
+          },
+          "feedback": "Removes stolen/overbroad credentials and prevents recurrence.",
+          "bestPractice": true
+        },
+        {
+          "id": "b",
+          "label": "Rotate only the suspected key",
+          "next": "d4_logging",
+          "effects": {
+            "containment": 6,
+            "impact": 2,
+            "compliance": 4,
+            "time": 2
+          },
+          "feedback": "Partial rotation leaves other overprivileged paths open.",
+          "bestPractice": false
+        },
+        {
+          "id": "c",
+          "label": "Keep keys; add IP allowlist",
+          "next": "outcome_bad",
+          "effects": {
+            "containment": 2,
+            "impact": -3,
+            "compliance": -5,
+            "time": 2
+          },
+          "feedback": "Static keys remain a latent compromise vector.",
+          "bestPractice": false
+        }
+      ],
+      "reference": {
+        "topic": "IAM least privilege & credential hygiene",
+        "concepts": [
+          "IAM",
+          "least privilege",
+          "MFA",
+          "key rotation"
+        ],
+        "playbook": [
+          "CIS AWS Foundations; NIST SP 800-61 Containment"
+        ]
+      }
+    },
+    "d4_logging": {
+      "type": "decision",
+      "title": "Enable logging and monitoring",
+      "situation": "Ensure future access is observable.",
+      "evidence": [],
+      "stakeholders": [],
+      "choices": [
+        {
+          "id": "a",
+          "label": "Enable CloudTrail data events, S3 access logs, alerts",
+          "next": "d5_encryption",
+          "effects": {
+            "containment": 10,
+            "impact": 4,
+            "compliance": 10,
+            "time": 3
+          },
+          "feedback": "Improves detection and supports forensic timeline.",
+          "bestPractice": true
+        },
+        {
+          "id": "b",
+          "label": "Enable basic management events only",
+          "next": "d5_encryption",
+          "effects": {
+            "containment": 4,
+            "impact": 0,
+            "compliance": 3,
+            "time": 2
+          },
+          "feedback": "Misses object-level access needed for exfil analysis.",
+          "bestPractice": false
+        },
+        {
+          "id": "c",
+          "label": "Rely on provider default logging",
+          "next": "d5_encryption",
+          "effects": {
+            "containment": 1,
+            "impact": -2,
+            "compliance": -3,
+            "time": 1
+          },
+          "feedback": "Default retention/coverage is insufficient for incidents.",
+          "bestPractice": false
+        }
+      ],
+      "reference": {
+        "topic": "Logging & detection engineering",
+        "concepts": [
+          "CloudTrail",
+          "access logs",
+          "SIEM",
+          "detection"
+        ],
+        "playbook": [
+          "NIST SP 800-61 Detection; MITRE ATT&CK Discovery"
+        ]
+      }
+    },
+    "d5_encryption": {
+      "type": "decision",
+      "title": "Apply encryption at rest",
+      "situation": "Protect stored customer data even if access recurs.",
+      "evidence": [],
+      "stakeholders": [],
+      "choices": [
+        {
+          "id": "a",
+          "label": "Enable SSE-KMS with customer-managed keys and rotation",
+          "next": "d6_notification",
+          "effects": {
+            "containment": 12,
+            "impact": 5,
+            "compliance": 12,
+            "time": 4
+          },
+          "feedback": "Strong at-rest protection with auditable key control.",
+          "bestPractice": true
+        },
+        {
+          "id": "b",
+          "label": "Enable SSE-S3 (provider-managed)",
+          "next": "d6_notification",
+          "effects": {
+            "containment": 7,
+            "impact": 2,
+            "compliance": 6,
+            "time": 2
+          },
+          "feedback": "Better than none but less control/auditability.",
+          "bestPractice": false
+        },
+        {
+          "id": "c",
+          "label": "Defer encryption to save cost",
+          "next": "outcome_bad",
+          "effects": {
+            "containment": -5,
+            "impact": -6,
+            "compliance": -10,
+            "time": 1
+          },
+          "feedback": "Leaves data exposed and fails compliance expectations.",
+          "bestPractice": false
+        }
+      ],
+      "reference": {
+        "topic": "Encryption at rest",
+        "concepts": [
+          "KMS",
+          "SSE",
+          "key management",
+          "encryption at rest"
+        ],
+        "playbook": [
+          "CIS; NIST SP 800-57"
+        ]
+      }
+    },
+    "d6_notification": {
+      "type": "decision",
+      "title": "Stakeholder and customer notification",
+      "situation": "Coordinate legal, privacy, and customer communications.",
+      "evidence": [],
+      "stakeholders": [],
+      "choices": [
+        {
+          "id": "a",
+          "label": "Notify regulators/customers per legal timeline with accurate scope",
+          "next": "d7_hardening",
+          "effects": {
+            "containment": 5,
+            "impact": 6,
+            "compliance": 18,
+            "time": 5
+          },
+          "feedback": "Meets regulatory obligations and preserves trust.",
+          "bestPractice": true
+        },
+        {
+          "id": "b",
+          "label": "Delay notification pending full forensics",
+          "next": "d7_hardening",
+          "effects": {
+            "containment": 2,
+            "impact": 0,
+            "compliance": -6,
+            "time": 3
+          },
+          "feedback": "May breach notification deadlines.",
+          "bestPractice": false
+        },
+        {
+          "id": "c",
+          "label": "Avoid public disclosure",
+          "next": "outcome_bad",
+          "effects": {
+            "containment": -2,
+            "impact": -4,
+            "compliance": -18,
+            "time": 1
+          },
+          "feedback": "Concealment creates legal and reputational disaster.",
+          "bestPractice": false
+        }
+      ],
+      "reference": {
+        "topic": "Breach notification",
+        "concepts": [
+          "incident communications",
+          "regulatory notification",
+          "customer trust"
+        ],
+        "playbook": [
+          "NIST SP 800-61 Post-Incident; GDPR/CCPA timelines"
+        ]
+      }
+    },
+    "d7_hardening": {
+      "type": "decision",
+      "title": "Root cause and preventive hardening",
+      "situation": "Prevent recurrence through guardrails.",
+      "evidence": [],
+      "stakeholders": [],
+      "choices": [
+        {
+          "id": "a",
+          "label": "Implement SCPs, CSPM checks, IaC policy, MFA everywhere",
+          "next": "outcome_good",
+          "effects": {
+            "containment": 15,
+            "impact": 8,
+            "compliance": 15,
+            "time": 6
+          },
+          "feedback": "Durable guardrails reduce repeat exposure.",
+          "bestPractice": true
+        },
+        {
+          "id": "b",
+          "label": "Manual review checklist only",
+          "next": "outcome_good",
+          "effects": {
+            "containment": 5,
+            "impact": 2,
+            "compliance": 4,
+            "time": 3
+          },
+          "feedback": "Manual controls drift over time.",
+          "bestPractice": false
+        },
+        {
+          "id": "c",
+          "label": "No further changes after fix",
+          "next": "outcome_bad",
+          "effects": {
+            "containment": -5,
+            "impact": -5,
+            "compliance": -8,
+            "time": 1
+          },
+          "feedback": "Leaves underlying misconfiguration risk unaddressed.",
+          "bestPractice": false
+        }
+      ],
+      "reference": {
+        "topic": "Preventive controls",
+        "concepts": [
+          "policy as code",
+          "CSPM",
+          "guardrails",
+          "MFA"
+        ],
+        "playbook": [
+          "SANS PICERL Lessons Learned; CIS Benchmarks"
+        ]
+      }
+    },
+    "outcome_good": {
+      "type": "outcome",
+      "title": "Controlled and compliant recovery",
+      "situation": "Exposure contained, data protected, stakeholders notified, guardrails implemented.",
+      "evidence": [],
+      "stakeholders": [],
+      "choices": [],
+      "reference": {
+        "topic": "",
+        "concepts": [],
+        "playbook": []
+      }
+    },
+    "outcome_bad": {
+      "type": "outcome",
+      "title": "Prolonged exposure and regulatory fallout",
+      "situation": "Delayed containment and weak controls led to extended data loss and compliance failure.",
+      "evidence": [],
+      "stakeholders": [],
+      "choices": [],
+      "reference": {
+        "topic": "",
+        "concepts": [],
+        "playbook": []
+      }
+    }
+  },
+  "debrief": {
+    "expertPath": [
+      "d1_discovery",
+      "d2_scope",
+      "d3_credentials",
+      "d4_logging",
+      "d5_encryption",
+      "d6_notification",
+      "d7_hardening",
+      "outcome_good"
+    ],
+    "keyLessons": [
+      "Contain first, then assess scope.",
+      "Use least-privilege IAM and MFA.",
+      "Encryption at rest and logging are baseline controls.",
+      "Notify per regulatory timelines."
+    ],
+    "runbook": [
+      "Block public access",
+      "Inventory and classify data",
+      "Rotate credentials and enforce MFA",
+      "Enable logs and alerts",
+      "Enable KMS encryption",
+      "Notify stakeholders/regulators",
+      "Implement preventive guardrails"
+    ]
+  }
+}

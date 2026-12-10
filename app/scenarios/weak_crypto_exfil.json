@@ -1,0 +1,486 @@
+{
+  "id": "weak_crypto_exfil",
+  "title": "Data Exfiltration via Weak Encryption",
+  "category": "Cryptography",
+  "difficulty": "intermediate",
+  "estimatedMinutes": 10,
+  "summary": "Sensitive data is exfiltrated over HTTP and weak ciphers due to poor key management. Respond by containing exfil, upgrading crypto, and fixing key lifecycle.",
+  "learningObjectives": [],
+  "tags": [],
+  "frameworks": [
+    "NIST SP 800-61",
+    "MITRE ATT&CK"
+  ],
+  "start": "d1_detection",
+  "nodes": {
+    "d1_detection": {
+      "type": "decision",
+      "title": "Detect and scope exfiltration",
+      "situation": "DLP alerts on bulk data over HTTP. First action?",
+      "evidence": [],
+      "stakeholders": [],
+      "choices": [
+        {
+          "id": "a",
+          "label": "Declare incident and identify affected data and endpoints",
+          "next": "d2_contain",
+          "effects": {
+            "containment": 10,
+            "impact": 4,
+            "compliance": 8,
+            "time": 3
+          },
+          "feedback": "Scopes response and notifications.",
+          "bestPractice": true
+        },
+        {
+          "id": "b",
+          "label": "Block destination IP only",
+          "next": "d2_contain",
+          "effects": {
+            "containment": 6,
+            "impact": 2,
+            "compliance": 4,
+            "time": 1
+          },
+          "feedback": "Attacker can rotate infrastructure.",
+          "bestPractice": false
+        },
+        {
+          "id": "c",
+          "label": "Ignore; transfer already completed",
+          "next": "outcome_bad",
+          "effects": {
+            "containment": -8,
+            "impact": -6,
+            "compliance": -10,
+            "time": 1
+          },
+          "feedback": "Misses ongoing/secondary exfil.",
+          "bestPractice": false
+        }
+      ],
+      "reference": {
+        "topic": "Exfiltration detection",
+        "concepts": [
+          "DLP",
+          "network monitoring",
+          "data classification"
+        ],
+        "playbook": [
+          "NIST SP 800-61 Identification; MITRE ATT&CK Exfiltration"
+        ]
+      }
+    },
+    "d2_contain": {
+      "type": "decision",
+      "title": "Contain exfiltration channel",
+      "situation": "Stop data leakage paths.",
+      "evidence": [],
+      "stakeholders": [],
+      "choices": [
+        {
+          "id": "a",
+          "label": "Enforce HTTPS-only egress, DLP blocking, firewall rules",
+          "next": "d3_crypto",
+          "effects": {
+            "containment": 18,
+            "impact": 5,
+            "compliance": 10,
+            "time": 4
+          },
+          "feedback": "Stops plaintext/weak exfil.",
+          "bestPractice": true
+        },
+        {
+          "id": "b",
+          "label": "Block HTTP only",
+          "next": "d3_crypto",
+          "effects": {
+            "containment": 8,
+            "impact": 2,
+            "compliance": 4,
+            "time": 2
+          },
+          "feedback": "Weak TLS exfil remains.",
+          "bestPractice": false
+        },
+        {
+          "id": "c",
+          "label": "Allow for business continuity",
+          "next": "outcome_bad",
+          "effects": {
+            "containment": -6,
+            "impact": -6,
+            "compliance": -8,
+            "time": 1
+          },
+          "feedback": "Continues data loss.",
+          "bestPractice": false
+        }
+      ],
+      "reference": {
+        "topic": "Exfil containment",
+        "concepts": [
+          "egress filtering",
+          "proxy enforcement",
+          "DLP blocking"
+        ],
+        "playbook": [
+          "NIST SP 800-61 Containment; MITRE ATT&CK Exfiltration over C2"
+        ]
+      }
+    },
+    "d3_crypto": {
+      "type": "decision",
+      "title": "Upgrade weak cryptography",
+      "situation": "Remove weak ciphers and plaintext HTTP.",
+      "evidence": [],
+      "stakeholders": [],
+      "choices": [
+        {
+          "id": "a",
+          "label": "Enforce TLS 1.3 with AEAD ciphers and HSTS",
+          "next": "d4_keys",
+          "effects": {
+            "containment": 16,
+            "impact": 6,
+            "compliance": 12,
+            "time": 4
+          },
+          "feedback": "Modern strong transport security.",
+          "bestPractice": true
+        },
+        {
+          "id": "b",
+          "label": "Enforce TLS 1.2 minimum",
+          "next": "d4_keys",
+          "effects": {
+            "containment": 8,
+            "impact": 2,
+            "compliance": 6,
+            "time": 3
+          },
+          "feedback": "Better but allows legacy weak ciphers if not tuned.",
+          "bestPractice": false
+        },
+        {
+          "id": "c",
+          "label": "Keep HTTP for legacy clients",
+          "next": "outcome_bad",
+          "effects": {
+            "containment": -6,
+            "impact": -5,
+            "compliance": -10,
+            "time": 1
+          },
+          "feedback": "Plaintext remains exploitable.",
+          "bestPractice": false
+        }
+      ],
+      "reference": {
+        "topic": "Strong cryptography",
+        "concepts": [
+          "TLS 1.3",
+          "AEAD ciphers",
+          "HSTS",
+          "cipher suites"
+        ],
+        "playbook": [
+          "NIST SP 800-52; Mozilla TLS"
+        ]
+      }
+    },
+    "d4_keys": {
+      "type": "decision",
+      "title": "Fix key management",
+      "situation": "Hardcoded shared key found. Remediate.",
+      "evidence": [],
+      "stakeholders": [],
+      "choices": [
+        {
+          "id": "a",
+          "label": "Move keys to vault, rotate, enforce access policies",
+          "next": "d5_data",
+          "effects": {
+            "containment": 16,
+            "impact": 6,
+            "compliance": 12,
+            "time": 5
+          },
+          "feedback": "Removes hardcoded secret and enables control.",
+          "bestPractice": true
+        },
+        {
+          "id": "b",
+          "label": "Rotate key but keep in config",
+          "next": "d5_data",
+          "effects": {
+            "containment": 6,
+            "impact": 2,
+            "compliance": 4,
+            "time": 2
+          },
+          "feedback": "Secret remains exposed in code/config.",
+          "bestPractice": false
+        },
+        {
+          "id": "c",
+          "label": "Leave key unchanged",
+          "next": "outcome_bad",
+          "effects": {
+            "containment": -6,
+            "impact": -5,
+            "compliance": -8,
+            "time": 1
+          },
+          "feedback": "Attacker retains decryption capability.",
+          "bestPractice": false
+        }
+      ],
+      "reference": {
+        "topic": "Key management lifecycle",
+        "concepts": [
+          "key vault",
+          "rotation",
+          "least access",
+          "no hardcoded keys"
+        ],
+        "playbook": [
+          "NIST SP 800-57; CIS"
+        ]
+      }
+    },
+    "d5_data": {
+      "type": "decision",
+      "title": "Protect data at rest",
+      "situation": "Apply encryption to stored sensitive data.",
+      "evidence": [],
+      "stakeholders": [],
+      "choices": [
+        {
+          "id": "a",
+          "label": "Encrypt sensitive fields/databases with AES-256 via KMS",
+          "next": "d6_monitoring",
+          "effects": {
+            "containment": 12,
+            "impact": 5,
+            "compliance": 12,
+            "time": 5
+          },
+          "feedback": "Limits impact of future exfil.",
+          "bestPractice": true
+        },
+        {
+          "id": "b",
+          "label": "Encrypt full disk only",
+          "next": "d6_monitoring",
+          "effects": {
+            "containment": 6,
+            "impact": 2,
+            "compliance": 6,
+            "time": 3
+          },
+          "feedback": "Less granular; runtime access still exposes data.",
+          "bestPractice": false
+        },
+        {
+          "id": "c",
+          "label": "No encryption at rest",
+          "next": "outcome_bad",
+          "effects": {
+            "containment": -6,
+            "impact": -6,
+            "compliance": -10,
+            "time": 1
+          },
+          "feedback": "Leaves data exposed.",
+          "bestPractice": false
+        }
+      ],
+      "reference": {
+        "topic": "Data-at-rest encryption",
+        "concepts": [
+          "AES-256",
+          "KMS",
+          "field-level encryption"
+        ],
+        "playbook": [
+          "NIST SP 800-111; CIS"
+        ]
+      }
+    },
+    "d6_monitoring": {
+      "type": "decision",
+      "title": "Detection and prevention",
+      "situation": "Improve visibility for future weak crypto/exfil.",
+      "evidence": [],
+      "stakeholders": [],
+      "choices": [
+        {
+          "id": "a",
+          "label": "Implement DLP, TLS inspection, key usage alerts",
+          "next": "d7_forensics",
+          "effects": {
+            "containment": 12,
+            "impact": 5,
+            "compliance": 10,
+            "time": 5
+          },
+          "feedback": "Sustained detection capability.",
+          "bestPractice": true
+        },
+        {
+          "id": "b",
+          "label": "Basic log collection only",
+          "next": "d7_forensics",
+          "effects": {
+            "containment": 4,
+            "impact": 2,
+            "compliance": 4,
+            "time": 2
+          },
+          "feedback": "Limited detection value.",
+          "bestPractice": false
+        },
+        {
+          "id": "c",
+          "label": "No monitoring",
+          "next": "outcome_bad",
+          "effects": {
+            "containment": -6,
+            "impact": -5,
+            "compliance": -8,
+            "time": 1
+          },
+          "feedback": "Future exfil likely unnoticed.",
+          "bestPractice": false
+        }
+      ],
+      "reference": {
+        "topic": "Crypto/exfil monitoring",
+        "concepts": [
+          "DLP",
+          "TLS inspection",
+          "key usage monitoring"
+        ],
+        "playbook": [
+          "NIST SP 800-61 Post-Incident"
+        ]
+      }
+    },
+    "d7_forensics": {
+      "type": "decision",
+      "title": "Forensics and notification",
+      "situation": "Investigate scope and notify affected parties.",
+      "evidence": [],
+      "stakeholders": [],
+      "choices": [
+        {
+          "id": "a",
+          "label": "Build timeline, assess data, notify per regulation",
+          "next": "outcome_good",
+          "effects": {
+            "containment": 10,
+            "impact": 6,
+            "compliance": 18,
+            "time": 6
+          },
+          "feedback": "Meets legal obligations and restores trust.",
+          "bestPractice": true
+        },
+        {
+          "id": "b",
+          "label": "Notify only internal stakeholders",
+          "next": "outcome_good",
+          "effects": {
+            "containment": 4,
+            "impact": 2,
+            "compliance": -6,
+            "time": 3
+          },
+          "feedback": "May miss regulatory duties.",
+          "bestPractice": false
+        },
+        {
+          "id": "c",
+          "label": "No notification",
+          "next": "outcome_bad",
+          "effects": {
+            "containment": -4,
+            "impact": -5,
+            "compliance": -18,
+            "time": 1
+          },
+          "feedback": "Severe compliance failure.",
+          "bestPractice": false
+        }
+      ],
+      "reference": {
+        "topic": "Incident forensics & notification",
+        "concepts": [
+          "timeline",
+          "breach notification",
+          "root cause"
+        ],
+        "playbook": [
+          "NIST SP 800-61 Post-Incident; GDPR/CCPA"
+        ]
+      }
+    },
+    "outcome_good": {
+      "type": "outcome",
+      "title": "Exfiltration stopped and crypto hardened",
+      "situation": "Data leakage contained, transport and storage crypto strengthened, key management fixed.",
+      "evidence": [],
+      "stakeholders": [],
+      "choices": [],
+      "reference": {
+        "topic": "",
+        "concepts": [],
+        "playbook": []
+      }
+    },
+    "outcome_bad": {
+      "type": "outcome",
+      "title": "Ongoing data exposure",
+      "situation": "Weak crypto and poor key management allowed continued exfiltration.",
+      "evidence": [],
+      "stakeholders": [],
+      "choices": [],
+      "reference": {
+        "topic": "",
+        "concepts": [],
+        "playbook": []
+      }
+    }
+  },
+  "debrief": {
+    "expertPath": [
+      "d1_detection",
+      "d2_contain",
+      "d3_crypto",
+      "d4_keys",
+      "d5_data",
+      "d6_monitoring",
+      "d7_forensics",
+      "outcome_good"
+    ],
+    "keyLessons": [
+      "Detect and scope exfiltration early.",
+      "Enforce strong TLS and remove plaintext.",
+      "Use vault-based key management and rotation.",
+      "Encrypt sensitive data at rest.",
+      "Maintain DLP and monitoring."
+    ],
+    "runbook": [
+      "Declare incident",
+      "Contain exfil channels",
+      "Upgrade TLS/ciphers",
+      "Fix key management",
+      "Encrypt data at rest",
+      "Implement monitoring",
+      "Forensics and notification"
+    ]
+  }
+}

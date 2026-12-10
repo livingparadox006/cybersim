@@ -1,0 +1,9 @@
+services:
+  - type: web
+    name: cybersim
+    runtime: docker
+    plan: free
+    healthCheckPath: /api/status
+    envVars:
+      - key: CYBERSIM_HOST
+        value: 0.0.0.0
