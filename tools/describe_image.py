@@ -5,11 +5,14 @@ Two providers:
   gemini      direct Google Gemini API (needs GEMINI_API_KEY or --gemini-key)
   omniroute   OpenAI-compatible gateway at http://localhost:20128/v1
 
+With --provider auto (the default) it falls back from one provider to the
+other when the first one fails (dead key, quota, server down).
+
 Usage:
     GEMINI_API_KEY=... python3 tools/describe_image.py path/to/screenshot.png
     python3 tools/describe_image.py a.jpg --gemini-key KEY
     python3 tools/describe_image.py a.jpg b.png --prompt "What is broken in this UI?"
-    python3 tools/describe_image.py img.png --provider omniroute --model provider/model
+    python3 tools/describe_image.py img.png --model provider/model
     python3 tools/describe_image.py --list-models
 
 Environment:
@@ -75,13 +78,14 @@ def gemini_describe(paths, prompt, key, model):
     try:
         data = _post_json(url, {"contents": [{"parts": parts}]})
     except urllib.error.HTTPError as exc:
-        _die("Gemini returned HTTP %s: %s" % (exc.code, exc.read().decode("utf-8", "replace")[:400]))
+        body = exc.read().decode("utf-8", "replace")
+        raise RuntimeError("Gemini HTTP %s: %s" % (exc.code, body[:300]))
     except urllib.error.URLError as exc:
-        _die("cannot reach Gemini (%s)" % exc)
+        raise RuntimeError("cannot reach Gemini (%s)" % exc)
     try:
         return "".join(p.get("text", "") for p in data["candidates"][0]["content"]["parts"])
     except (KeyError, IndexError):
-        _die("unexpected Gemini response: " + json.dumps(data)[:400])
+        raise RuntimeError("unexpected Gemini response: " + json.dumps(data)[:300])
 
 
 def gemini_list_models(key):
@@ -117,12 +121,13 @@ def omniroute_describe(paths, prompt, model, base, key):
                           {"model": model, "messages": [{"role": "user", "content": content}]},
                           {"Authorization": "Bearer " + key})
     except urllib.error.HTTPError as exc:
-        _die("OmniRoute returned HTTP %s: %s" % (exc.code, exc.read().decode("utf-8", "replace")[:400]))
+        body = exc.read().decode("utf-8", "replace")
+        raise RuntimeError("OmniRoute HTTP %s: %s" % (exc.code, body[:300]))
     except urllib.error.URLError as exc:
-        _die("cannot reach OmniRoute at %s (%s)" % (base, exc))
+        raise RuntimeError("cannot reach OmniRoute at %s (%s)" % (base, exc))
     choices = data.get("choices") or []
     if not choices:
-        _die("no completion returned: " + json.dumps(data)[:300])
+        raise RuntimeError("no completion returned: " + json.dumps(data)[:300])
     return choices[0].get("message", {}).get("content") or ""
 
 
@@ -140,12 +145,11 @@ def main():
     ap.add_argument("--list-models", action="store_true", help="list models (OmniRoute, or Gemini with a key)")
     args = ap.parse_args()
 
-    provider = args.provider
-    if provider == "auto":
-        provider = "gemini" if (args.gemini_key and not args.model) else "omniroute"
+    has_gemini = bool(args.gemini_key)
+    has_omni = bool(args.model)
 
     if args.list_models:
-        if provider == "gemini":
+        if has_gemini and args.provider in ("auto", "gemini"):
             gemini_list_models(args.gemini_key)
         else:
             omniroute_list_models(args.base_url, args.api_key)
@@ -154,14 +158,36 @@ def main():
         ap.print_help()
         return
 
-    if provider == "gemini":
-        if not args.gemini_key:
+    if args.provider == "gemini":
+        if not has_gemini:
             _die("no Gemini key. Pass --gemini-key or set GEMINI_API_KEY.")
-        print(gemini_describe(args.images, args.prompt, args.gemini_key, args.gemini_model))
-    else:
-        if not args.model:
-            _die("no model given. Pass --model (see --list-models, or --provider gemini with a key).")
-        print(omniroute_describe(args.images, args.prompt, args.model, args.base_url, args.api_key))
+        order = ["gemini"]
+    elif args.provider == "omniroute":
+        if not has_omni:
+            _die("no model given. Pass --model (see --list-models).")
+        order = ["omniroute"]
+    else:  # auto: try Gemini first when available, then OmniRoute
+        order = []
+        if has_gemini:
+            order.append("gemini")
+        if has_omni:
+            order.append("omniroute")
+        if not order:
+            _die("nothing configured. Set GEMINI_API_KEY or pass --model for OmniRoute.")
+
+    failures = []
+    for provider in order:
+        try:
+            if provider == "gemini":
+                print(gemini_describe(args.images, args.prompt, args.gemini_key, args.gemini_model))
+            else:
+                print(omniroute_describe(args.images, args.prompt, args.model, args.base_url, args.api_key))
+            return
+        except RuntimeError as exc:
+            failures.append("%s: %s" % (provider, exc))
+            if len(order) > 1:
+                print("warning: %s failed, trying next provider..." % provider, file=sys.stderr)
+    _die("all providers failed:\n  " + "\n  ".join(failures))
 
 
 if __name__ == "__main__":
