@@ -1,19 +1,23 @@
 #!/usr/bin/env python3
-"""Describe images with a vision model served through OmniRoute.
+"""Describe images with a vision model.
 
-OmniRoute exposes an OpenAI-compatible API, so any vision-capable model
-connected there (Gemini, GPT, Claude, ...) can read images for you.
+Two providers:
+  gemini      direct Google Gemini API (needs GEMINI_API_KEY or --gemini-key)
+  omniroute   OpenAI-compatible gateway at http://localhost:20128/v1
 
 Usage:
-    python3 tools/describe_image.py path/to/screenshot.png
+    GEMINI_API_KEY=... python3 tools/describe_image.py path/to/screenshot.png
+    python3 tools/describe_image.py a.jpg --gemini-key KEY
     python3 tools/describe_image.py a.jpg b.png --prompt "What is broken in this UI?"
-    python3 tools/describe_image.py img.png --model gemini/gemini-2.5-flash
+    python3 tools/describe_image.py img.png --provider omniroute --model provider/model
     python3 tools/describe_image.py --list-models
 
 Environment:
+    GEMINI_API_KEY       enables the direct Gemini provider
+    GEMINI_MODEL         default: gemini-3.5-flash
     OMNIROUTE_BASE_URL   default: http://localhost:20128/v1
-    OMNIROUTE_API_KEY    Bearer token sent to OmniRoute (default: "local")
-    VISION_MODEL         default model id (provider/model) when --model is omitted
+    OMNIROUTE_API_KEY    Bearer token for OmniRoute (default: "local")
+    VISION_MODEL         default OmniRoute model id (provider/model)
 """
 import argparse
 import base64
@@ -26,22 +30,8 @@ import urllib.request
 
 DEFAULT_BASE = os.environ.get("OMNIROUTE_BASE_URL", "http://localhost:20128/v1")
 DEFAULT_KEY = os.environ.get("OMNIROUTE_API_KEY", "local")
+DEFAULT_GEMINI_MODEL = os.environ.get("GEMINI_MODEL", "gemini-3.5-flash")
 DEFAULT_PROMPT = "Describe this image in full detail. Quote any text you see exactly."
-
-
-def _request(url, payload=None, key="local", timeout=180):
-    data = json.dumps(payload).encode("utf-8") if payload is not None else None
-    req = urllib.request.Request(
-        url,
-        data=data,
-        headers={
-            "Content-Type": "application/json",
-            "Authorization": "Bearer " + key,
-        },
-        method="POST" if data is not None else "GET",
-    )
-    with urllib.request.urlopen(req, timeout=timeout) as resp:
-        return json.loads(resp.read().decode("utf-8"))
 
 
 def _die(msg, code=1):
@@ -49,12 +39,65 @@ def _die(msg, code=1):
     sys.exit(code)
 
 
-def list_models(base, key):
+def _post_json(url, payload, headers=None, timeout=180):
+    req = urllib.request.Request(
+        url, data=json.dumps(payload).encode("utf-8"),
+        headers={"Content-Type": "application/json", **(headers or {})},
+    )
+    with urllib.request.urlopen(req, timeout=timeout) as resp:
+        return json.loads(resp.read().decode("utf-8"))
+
+
+def _get_json(url, headers=None, timeout=30):
+    req = urllib.request.Request(url, headers=headers or {})
+    with urllib.request.urlopen(req, timeout=timeout) as resp:
+        return json.loads(resp.read().decode("utf-8"))
+
+
+def read_image(path):
+    """Return (mime, base64) for an image file."""
+    if not os.path.isfile(path):
+        _die("no such file: %s" % path)
+    mime, _ = mimetypes.guess_type(path)
+    if mime is None or not mime.startswith("image/"):
+        mime = "image/png"
+    with open(path, "rb") as fh:
+        return mime, base64.b64encode(fh.read()).decode("ascii")
+
+
+# ---------------------------------------------------------------- gemini
+def gemini_describe(paths, prompt, key, model):
+    parts = [{"text": prompt}]
+    for path in paths:
+        mime, b64 = read_image(path)
+        parts.append({"inline_data": {"mime_type": mime, "data": b64}})
+    url = "https://generativelanguage.googleapis.com/v1beta/models/%s:generateContent?key=%s" % (model, key)
     try:
-        data = _request(base + "/models", None, key, timeout=30)
+        data = _post_json(url, {"contents": [{"parts": parts}]})
+    except urllib.error.HTTPError as exc:
+        _die("Gemini returned HTTP %s: %s" % (exc.code, exc.read().decode("utf-8", "replace")[:400]))
+    except urllib.error.URLError as exc:
+        _die("cannot reach Gemini (%s)" % exc)
+    try:
+        return "".join(p.get("text", "") for p in data["candidates"][0]["content"]["parts"])
+    except (KeyError, IndexError):
+        _die("unexpected Gemini response: " + json.dumps(data)[:400])
+
+
+def gemini_list_models(key):
+    data = _get_json("https://generativelanguage.googleapis.com/v1beta/models?key=" + key)
+    for m in data.get("models", []):
+        if "generateContent" in m.get("supportedGenerationMethods", []):
+            print(m["name"].replace("models/", ""))
+
+
+# ------------------------------------------------------------- omniroute
+def omniroute_list_models(base, key):
+    try:
+        data = _get_json(base + "/models", {"Authorization": "Bearer " + key})
     except urllib.error.URLError as exc:
         _die(
-            "cannot reach OmniRoute at %s (%s). Is it running? Start it with: "
+            "cannot reach OmniRoute at %s (%s). Start it with: "
             "cd /home/living_paradox/omniroute && npm run dev" % (base, exc)
         )
     models = data.get("data", [])
@@ -64,54 +107,61 @@ def list_models(base, key):
         print(m.get("id"))
 
 
-def image_data_url(path):
-    if not os.path.isfile(path):
-        _die("no such file: %s" % path)
-    mime, _ = mimetypes.guess_type(path)
-    if mime is None or not mime.startswith("image/"):
-        mime = "image/png"
-    with open(path, "rb") as fh:
-        return "data:%s;base64,%s" % (mime, base64.b64encode(fh.read()).decode("ascii"))
+def omniroute_describe(paths, prompt, model, base, key):
+    content = [{"type": "text", "text": prompt}]
+    for path in paths:
+        mime, b64 = read_image(path)
+        content.append({"type": "image_url", "image_url": {"url": "data:%s;base64,%s" % (mime, b64)}})
+    try:
+        data = _post_json(base + "/chat/completions",
+                          {"model": model, "messages": [{"role": "user", "content": content}]},
+                          {"Authorization": "Bearer " + key})
+    except urllib.error.HTTPError as exc:
+        _die("OmniRoute returned HTTP %s: %s" % (exc.code, exc.read().decode("utf-8", "replace")[:400]))
+    except urllib.error.URLError as exc:
+        _die("cannot reach OmniRoute at %s (%s)" % (base, exc))
+    choices = data.get("choices") or []
+    if not choices:
+        _die("no completion returned: " + json.dumps(data)[:300])
+    return choices[0].get("message", {}).get("content") or ""
 
 
 def main():
-    ap = argparse.ArgumentParser(description="Describe images through OmniRoute.")
+    ap = argparse.ArgumentParser(description="Describe images with a vision model.")
     ap.add_argument("images", nargs="*", help="image file paths")
+    ap.add_argument("--provider", choices=["auto", "gemini", "omniroute"], default="auto")
+    ap.add_argument("--gemini-key", default=os.environ.get("GEMINI_API_KEY"))
+    ap.add_argument("--gemini-model", default=DEFAULT_GEMINI_MODEL)
     ap.add_argument("--model", default=os.environ.get("VISION_MODEL"),
-                    help="model id as shown by --list-models (provider/model)")
-    ap.add_argument("--prompt", default=DEFAULT_PROMPT, help="instruction for the model")
+                    help="OmniRoute model id (provider/model) as shown by --list-models")
+    ap.add_argument("--prompt", default=DEFAULT_PROMPT)
     ap.add_argument("--base-url", default=DEFAULT_BASE)
     ap.add_argument("--api-key", default=DEFAULT_KEY)
-    ap.add_argument("--list-models", action="store_true", help="list models connected to OmniRoute")
+    ap.add_argument("--list-models", action="store_true", help="list models (OmniRoute, or Gemini with a key)")
     args = ap.parse_args()
 
+    provider = args.provider
+    if provider == "auto":
+        provider = "gemini" if (args.gemini_key and not args.model) else "omniroute"
+
     if args.list_models:
-        list_models(args.base_url, args.api_key)
+        if provider == "gemini":
+            gemini_list_models(args.gemini_key)
+        else:
+            omniroute_list_models(args.base_url, args.api_key)
         return
     if not args.images:
         ap.print_help()
         return
-    if not args.model:
-        _die("no model given. Pick one with --model (see --list-models) or set VISION_MODEL.")
 
-    content = [{"type": "text", "text": args.prompt}]
-    for path in args.images:
-        content.append({"type": "image_url", "image_url": {"url": image_data_url(path)}})
-
-    payload = {"model": args.model, "messages": [{"role": "user", "content": content}]}
-    try:
-        data = _request(args.base_url + "/chat/completions", payload, args.api_key)
-    except urllib.error.HTTPError as exc:
-        body = exc.read().decode("utf-8", "replace")[:500]
-        _die("OmniRoute returned HTTP %s: %s" % (exc.code, body))
-    except urllib.error.URLError as exc:
-        _die("cannot reach OmniRoute at %s (%s)" % (args.base_url, exc))
-
-    choices = data.get("choices") or []
-    if not choices:
-        _die("no completion returned: " + json.dumps(data)[:300])
-    msg = choices[0].get("message", {})
-    print(msg.get("content") or "")
+    if provider == "gemini":
+        if not args.gemini_key:
+            _die("no Gemini key. Pass --gemini-key or set GEMINI_API_KEY.")
+        print(gemini_describe(args.images, args.prompt, args.gemini_key, args.gemini_model))
+    else:
+        if not args.model:
+            _die("no model given. Pass --model (see --list-models, or --provider gemini with a key).")
+        print(omniroute_describe(args.images, args.prompt, args.model, args.base_url, args.api_key))
 
 
 if __name__ == "__main__":
