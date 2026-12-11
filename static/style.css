@@ -184,7 +184,7 @@ h3 { font-size: 17px; font-weight: 700; color: var(--paper); }
 .pg .toc li{padding:3px 4px;border-bottom:1px solid rgba(0,0,0,.08);cursor:pointer;line-height:1.35}
 .pg .toc li:hover{background:rgba(0,0,0,.05)}
 .pg .toc li.active{background:rgba(31,58,95,.08);border-left:2px solid #1f3a5f;color:#1f3a5f;font-weight:700}
-.bar{display:flex;align-items:center;gap:18px;font-size:14px;margin-top:12px;justify-content:center}
+.bar{display:flex;align-items:center;gap:18px;font-size:14px;margin-top:12px;justify-content:center;flex-wrap:wrap}
 .bar button{font:inherit;color:#e8e2d2;background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.18);border-radius:999px;padding:9px 20px;cursor:pointer}
 .bar button:hover:not(:disabled){background:rgba(255,255,255,.12)}
 .bar button:disabled{opacity:.35;cursor:default}
@@ -193,9 +193,8 @@ h3 { font-size: 17px; font-weight: 700; color: var(--paper); }
 .hint{font-size:13px;opacity:.7;margin-top:-12px;text-align:center}
 #src{display:none}
 @media (prefers-reduced-motion:reduce){:root{--dur:120ms}}
-@media (max-width: 720px) {
-  :root { --w:min(90vw,300px,calc((100svh - 200px)/1.42)); }
-}
+/* On narrow screens --w must fit a TWO-page spread: keep it near 44vw so
+   the open book (2 x --w) stays inside the viewport. */
 
 /* Disable text selection / copying on book pages and question content */
 .pg, .page-content, .choice, .situation, .toc li, .summary, .feedback-box, .choice-label, .choice-hint, .evidence-list li, .stakeholders li {
